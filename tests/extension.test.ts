@@ -64,6 +64,57 @@ interface Foo {
   assert.equal(diagnostics[0].range.end.character, 1);
 });
 
+Deno.test("syntax diagnostics highlight incomplete operation argument token", () => {
+  const document = createDocument(
+    `[Exposed=*]
+interface Foo {
+  getter double? quota(d);
+}`,
+    "bad.webidl",
+  );
+
+  const diagnostics = buildDiagnosticsForDocument(document);
+  assert.equal(diagnostics.length, 1);
+  assert.equal(diagnostics[0].range.start.line, 2);
+  assert.equal(diagnostics[0].range.start.character, 23);
+  assert.equal(diagnostics[0].range.end.line, 2);
+  assert.equal(diagnostics[0].range.end.character, 24);
+});
+
+Deno.test("syntax diagnostics prefer context caret over repeated input text", () => {
+  const sourceLine = "  getter DOMString? quota(long x long x);";
+  const document = createDocument(
+    `[Exposed=*]
+interface Foo {
+${sourceLine}
+}`,
+    "bad.webidl",
+  );
+
+  const diagnostics = buildDiagnosticsForDocument(document);
+  assert.equal(diagnostics.length, 1);
+
+  const expectedStart = sourceLine.indexOf("long x long x") + "long x ".length;
+  assert.equal(diagnostics[0].range.start.line, 2);
+  assert.equal(diagnostics[0].range.start.character, expectedStart);
+  assert.equal(diagnostics[0].range.end.line, 2);
+  assert.equal(diagnostics[0].range.end.character, expectedStart + 4);
+});
+
+Deno.test("syntax diagnostics compute correct range with CRLF input", () => {
+  const document = createDocument(
+    "[Exposed=*]\r\ninterface Foo {\r\n  getter double? quota(d);\r\n}",
+    "bad.webidl",
+  );
+
+  const diagnostics = buildDiagnosticsForDocument(document);
+  assert.equal(diagnostics.length, 1);
+  assert.equal(diagnostics[0].range.start.line, 2);
+  assert.equal(diagnostics[0].range.start.character, 23);
+  assert.equal(diagnostics[0].range.end.line, 2);
+  assert.equal(diagnostics[0].range.end.character, 24);
+});
+
 function createDocument(
   text: string,
   fileName: string | undefined,
