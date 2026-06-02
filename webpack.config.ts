@@ -62,11 +62,11 @@ export default [
     name: "node",
     target: "node",
     entry: "./src/extension.ts",
+    ...shared,
     output: {
       filename: "extension.cjs",
       path: path.join(__dirname, "dist"),
       libraryTarget: "commonjs2",
     },
-    ...shared,
   },
 ];
