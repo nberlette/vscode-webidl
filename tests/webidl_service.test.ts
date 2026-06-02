@@ -128,3 +128,34 @@ Deno.test("webidl_service throws on syntax errors", () => {
     parse(idl, "bad.webidl");
   });
 });
+
+Deno.test("webidl_service enriches syntax error location for repeated token text", () => {
+  const idl = `[Exposed=*]
+interface Foo {
+  getter double? quota(d);
+}`;
+
+  let thrown: unknown;
+  try {
+    parse(idl, "bad.webidl");
+  } catch (error) {
+    thrown = error;
+  }
+
+  assert.ok(thrown);
+  const enriched = thrown as {
+    start?: { line: number; column: number; offset: number };
+    end?: { line: number; column: number; offset: number };
+    tokens?: Array<{
+      value?: string;
+      start?: { line: number; column: number; offset: number };
+      end?: { line: number; column: number; offset: number };
+    }>;
+  };
+
+  assert.ok(enriched.start && enriched.end);
+  assert.equal(enriched.start?.line, 2);
+  assert.equal(enriched.start?.column, 23);
+  assert.equal(enriched.end?.line, 2);
+  assert.equal(enriched.end?.column, 24);
+});
