@@ -14,7 +14,7 @@ const artifactsDir = Deno.env.get("ARTIFACTS_DIR") ?? ".artifacts";
 const vsixTemplate = Deno.env.get("VSIX_TEMPLATE") ??
   `${manifest.name}-{{VERSION}}.vsix`;
 const vsixFile = vsixTemplate.replaceAll(
-  /\{\{\s*(VERSION|0)\s*\}\}/ig,
+  /\{\{?(\s*(VERSION|0)\s*)\}(?:(?<=\{\{\1\})\})?/ig,
   manifest.version,
 );
 const outPath = `${artifactsDir}/${vsixFile}`;
