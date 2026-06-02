@@ -162,12 +162,34 @@ function recoverTokenOffset(
   source: string,
   cursor: number,
 ): number {
+  if (isValidTokenIndex(token, source)) {
+    const index = token.index;
+    if (!token.value) return index;
+
+    const trivia = token.trivia ?? "";
+    const withTrivia = index + trivia.length;
+
+    if (
+      source.slice(withTrivia, withTrivia + token.value.length) === token.value
+    ) {
+      return withTrivia;
+    }
+    if (source.slice(index, index + token.value.length) === token.value) {
+      return index;
+    }
+  }
+
   if (!token.value) return source.length;
   const afterTrivia = cursor + (token.trivia?.length ?? 0);
   const exact = source.indexOf(token.value, afterTrivia);
   if (exact >= 0) return exact;
   const fallback = source.indexOf(token.value, cursor);
   return fallback >= 0 ? fallback : Math.min(afterTrivia, source.length);
+}
+
+function isValidTokenIndex(token: webidl2.Token, source: string): boolean {
+  return Number.isInteger(token.index) && token.index >= 0 &&
+    token.index <= source.length;
 }
 
 function enrichToken(
@@ -199,7 +221,88 @@ function enrichErrorLocationMetadata(error: unknown, source: string): void {
     cursor = endOffset;
   }
 
+  const inputOffset = findErrorInputOffset(candidate, source);
+  if (typeof inputOffset === "number") {
+    const width = Math.max(tokens[0]?.value?.length ?? 0, 1);
+    const start = lineAndColumnFromIndex(inputOffset, source);
+    const end = lineAndColumnFromIndex(
+      Math.min(inputOffset + width, source.length),
+      source,
+    );
+    Object.assign(candidate, {
+      start,
+      end,
+      width: end.offset - start.offset,
+      height: end.line - start.line,
+    });
+  }
+
   enrichLocationMetadata(candidate as ValidationResult);
+}
+
+function findErrorInputOffset(
+  error: Partial<ValidationResult>,
+  source: string,
+): number | undefined {
+  const lineStart = lineStartOffset(error.line ?? 1, source);
+  const lineEnd = findLineEndOffset(lineStart, source);
+  const sourceLine = source.slice(lineStart, lineEnd);
+
+  const fromContext = findContextCaretColumn(error.context, sourceLine);
+  if (typeof fromContext === "number") {
+    return lineStart + fromContext;
+  }
+
+  const inputLine = error.input?.split(/\r\n|\r|\n/, 1)[0] ?? "";
+  if (!inputLine) return;
+
+  const inlineOffset = sourceLine.indexOf(inputLine);
+  if (inlineOffset >= 0) return lineStart + inlineOffset;
+
+  const trimmed = inputLine.trimStart();
+  if (trimmed && trimmed !== inputLine) {
+    const trimmedOffset = sourceLine.indexOf(trimmed);
+    if (trimmedOffset >= 0) return lineStart + trimmedOffset;
+  }
+
+  const globalOffset = source.indexOf(inputLine, lineStart);
+  if (globalOffset >= 0) return globalOffset;
+}
+
+function findContextCaretColumn(
+  context: string | undefined,
+  sourceLine: string,
+): number | undefined {
+  if (!context) return;
+
+  const lines = context.split(/\r\n|\r|\n/);
+  const caretLineIndex = lines.findIndex((line) => line.includes("^"));
+  if (caretLineIndex <= 0) return;
+
+  const caretLine = lines[caretLineIndex];
+  const sourceExcerpt = lines[caretLineIndex - 1] ?? "";
+  const caretColumn = caretLine.indexOf("^");
+  if (caretColumn < 0) return;
+
+  const excerptStart = sourceExcerpt ? sourceLine.indexOf(sourceExcerpt) : 0;
+
+  if (excerptStart >= 0) {
+    const offset = excerptStart + caretColumn;
+    if (offset >= 0 && offset <= sourceLine.length) {
+      return offset;
+    }
+  }
+
+  if (caretColumn <= sourceLine.length) {
+    return caretColumn;
+  }
+}
+
+function findLineEndOffset(lineStart: number, source: string): number {
+  for (let i = lineStart; i < source.length; i++) {
+    if (source[i] === "\n" || source[i] === "\r") return i;
+  }
+  return source.length;
 }
 
 function lineStartOffset(oneBasedLine: number, source: string): number {
@@ -223,7 +326,16 @@ function lineStartOffset(oneBasedLine: number, source: string): number {
 function enrichLocationMetadata(result: ValidationResult): void {
   const { tokens } = result;
   const enriched = result as ValidationResult;
-  const token = tokens.find((token) => token.value || hasRange(token));
+  if (
+    enriched.start &&
+    enriched.end &&
+    typeof enriched.width === "number" &&
+    typeof enriched.height === "number"
+  ) return;
+
+  const token = tokens.find((token) =>
+    ("value" in token && token.value) || hasRange(token)
+  );
   if (!token || !hasRange(token)) return;
 
   enriched.start = token.start;
@@ -269,7 +381,8 @@ function collectTokens(tree: webidl2.IDLRootType[]): webidl2.Token[] {
   };
   const tokens: webidl2.Token[] = [];
 
-  (function visit(value: unknown): void {
+  // deno-lint-ignore no-explicit-any
+  (function visit(value: any): void {
     if (value && typeof value === "object" && !seen.objects.has(value)) {
       seen.objects.add(value);
 
@@ -350,6 +463,10 @@ function whitespaceForToken(
   if (token.value === "}") return `\n${INDENT.repeat(depth)}`;
   if ((token.value === "[" || token.value === "{") && previous.value === "=") {
     return " ";
+  }
+  // empty sequences/dicts/param-lists should not be split across lines
+  if (["[]", "{}", "()"].includes(`${previous.value}${token.value}`)) {
+    return "";
   }
   if (previous.value === ";" && depth === 0) return "\n\n";
   if (
