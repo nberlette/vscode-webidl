@@ -54,7 +54,7 @@ on:
       vsix_template:
         description: "VSIX filename template"
         required: false
-        default: "webidl2-{{VERSION}}.vsix"
+        default: "webidl2-{0}.vsix"
 
 permissions:
   contents: read
@@ -73,7 +73,7 @@ jobs:
     env:
       ARTIFACTS_DIR: ${{ inputs.artifacts_dir || '.artifacts' }}
       DENO_COVERAGE_DIR: ${{ inputs.coverage_dir || 'coverage' }}
-      VSIX_TEMPLATE: ${{ inputs.vsix_template || 'webidl2-{{VERSION}}.vsix' }}
+      VSIX_TEMPLATE: ${{ inputs.vsix_template || 'webidl2-{0}.vsix' }}
       SHOULD_CHECK: ${{ inputs.check != false }}
       SHOULD_COVER: ${{ inputs.coverage != false }}
       INPUT_PUBLISH: ${{ inputs.publish || false }}
@@ -185,7 +185,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.meta.outputs.artifact_name }}
-          path: ${{ steps.meta.outputs.vsix_path || steps.meta.outputs.artifacts_dir || env.ARTIFACTS_DIR }}
+          path: ${{ format(steps.meta.outputs.vsix_path || env.VSIX_TEMPLATE, steps.meta.outputs.version) || env.ARTIFACTS_DIR }}
           if-no-files-found: warn
 
   publish:
