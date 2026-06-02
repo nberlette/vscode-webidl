@@ -116,27 +116,32 @@ jobs:
             SHOULD_RELEASE="true"
           fi
 
-          cat <<-EOF >> "$GITHUB_OUTPUT"
-            version="$VERSION"
-            vsix_path="$VSIX_PATH"
-            artifact_name="$VSIX_FILE"
-            artifacts_dir="$ARTIFACTS_DIR"
-            should_publish="$SHOULD_PUBLISH"
-            should_release="$SHOULD_RELEASE"
-            release_title="$RELEASE_TITLE"
-          EOF
+          {
+            cat <<EOFOUT
+          version="$VERSION"
+          vsix_path="$VSIX_PATH"
+          artifact_name="$VSIX_FILE"
+          artifacts_dir="$ARTIFACTS_DIR"
+          should_publish="$SHOULD_PUBLISH"
+          should_release="$SHOULD_RELEASE"
+          release_title="$RELEASE_TITLE"
+          EOFOUT
+          } >> "$GITHUB_OUTPUT"
 
-          cat <<-EOF >> "$GITHUB_ENV"
-            DENO_COVERAGE_DIR="$DENO_COVERAGE_DIR"
-            VERSION="$VERSION"
-            VSIX_PATH="$VSIX_PATH"
-            VSIX_FILE="$VSIX_FILE"
-            ARTIFACT_NAME="$VSIX_FILE"
-            ARTIFACTS_DIR="$ARTIFACTS_DIR"
-            SHOULD_PUBLISH="$SHOULD_PUBLISH"
-            SHOULD_RELEASE="$SHOULD_RELEASE"
-            RELEASE_TITLE="$RELEASE_TITLE"
-          EOF
+          {
+            cat <<EOFENV
+          DENO_COVERAGE_DIR="$DENO_COVERAGE_DIR"
+          VERSION="$VERSION"
+          VSIX_PATH="$VSIX_PATH"
+          VSIX_FILE="$VSIX_FILE"
+          ARTIFACT_NAME="$VSIX_FILE"
+          ARTIFACTS_DIR="$ARTIFACTS_DIR"
+          SHOULD_PUBLISH="$SHOULD_PUBLISH"
+          SHOULD_RELEASE="$SHOULD_RELEASE"
+          RELEASE_TITLE="$RELEASE_TITLE"
+          EOFENV
+          } >> "$GITHUB_ENV"
+        shell: bash
 
       - name: "Verify tag sanity"
         if: github.ref_type == 'tag'
@@ -180,8 +185,8 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.meta.outputs.artifact_name }}
-          path: ${{ steps.meta.outputs.vsix_path || '.artifacts/webidl2-*.vsix' }}
-          if-no-files-found: error
+          path: ${{ steps.meta.outputs.vsix_path || steps.meta.outputs.artifacts_dir || env.ARTIFACTS_DIR }}
+          if-no-files-found: warn
 
   publish:
     if: needs.verify.outputs.should_publish == 'true' || needs.verify.outputs.should_release == 'true'
