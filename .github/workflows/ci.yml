@@ -54,7 +54,7 @@ on:
       vsix_template:
         description: "VSIX filename template"
         required: false
-        default: "webidl-{{VERSION}}.vsix"
+        default: "webidl2-{{VERSION}}.vsix"
 
 permissions:
   contents: read
@@ -73,7 +73,7 @@ jobs:
     env:
       ARTIFACTS_DIR: ${{ inputs.artifacts_dir || '.artifacts' }}
       DENO_COVERAGE_DIR: ${{ inputs.coverage_dir || 'coverage' }}
-      VSIX_TEMPLATE: ${{ inputs.vsix_template || 'webidl-{{VERSION}}.vsix' }}
+      VSIX_TEMPLATE: ${{ inputs.vsix_template || 'webidl2-{{VERSION}}.vsix' }}
       SHOULD_CHECK: ${{ inputs.check != false }}
       SHOULD_COVER: ${{ inputs.coverage != false }}
       INPUT_PUBLISH: ${{ inputs.publish || false }}
@@ -102,31 +102,40 @@ jobs:
             done
             echo "$t"
           }
-          VERSION="$(deno eval --ext cjs -p "require('package.json').version")"
-          VSIX_FILE="${VSIX_TEMPLATE:-webidl-{{VERSION}}.vsix}"
+          VERSION="$(deno eval --ext cjs -p "require('./package.json').version")"
+          VSIX_FILE="${VSIX_TEMPLATE:-webidl2-{{VERSION}}.vsix}"
           VSIX_FILE="$(interpolate "$VSIX_FILE")"
-          export VSIX_FILE
           VSIX_PATH="$ARTIFACTS_DIR/$VSIX_FILE"
-          export VSIX_PATH
           RELEASE_TITLE="${INPUT_RELEASE_TITLE:-$GITHUB_REF_NAME}"
           RELEASE_TITLE="$(interpolate "$RELEASE_TITLE")"
-          export RELEASE_TITLE
-          export SHOULD_PUBLISH="$INPUT_PUBLISH"
-          export SHOULD_RELEASE="$INPUT_RELEASE"
+          SHOULD_PUBLISH="$INPUT_PUBLISH"
+          SHOULD_RELEASE="$INPUT_RELEASE"
 
           if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            export SHOULD_PUBLISH="true"
-            export SHOULD_RELEASE="true"
+            SHOULD_PUBLISH="true"
+            SHOULD_RELEASE="true"
           fi
 
           cat <<-EOF >> "$GITHUB_OUTPUT"
             version="$VERSION"
             vsix_path="$VSIX_PATH"
-            artifact_name="webidl-$VERSION.vsix"
+            artifact_name="$VSIX_FILE"
             artifacts_dir="$ARTIFACTS_DIR"
             should_publish="$SHOULD_PUBLISH"
             should_release="$SHOULD_RELEASE"
             release_title="$RELEASE_TITLE"
+          EOF
+
+          cat <<-EOF >> "$GITHUB_ENV"
+            DENO_COVERAGE_DIR="$DENO_COVERAGE_DIR"
+            VERSION="$VERSION"
+            VSIX_PATH="$VSIX_PATH"
+            VSIX_FILE="$VSIX_FILE"
+            ARTIFACT_NAME="$VSIX_FILE"
+            ARTIFACTS_DIR="$ARTIFACTS_DIR"
+            SHOULD_PUBLISH="$SHOULD_PUBLISH"
+            SHOULD_RELEASE="$SHOULD_RELEASE"
+            RELEASE_TITLE="$RELEASE_TITLE"
           EOF
 
       - name: "Verify tag sanity"
@@ -162,14 +171,16 @@ jobs:
           file: ${{ env.DENO_COVERAGE_DIR }}/lcov.info
           format: lcov
 
-      - name: "Package VSIX"
+      - id: package
+        name: "Package VSIX"
         run: deno task package
 
-      - name: "Upload VSIX"
+      - if: steps.package.outcome == 'success'
+        name: "Upload VSIX"
         uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.meta.outputs.artifact_name }}
-          path: ${{ steps.meta.outputs.vsix_path }}
+          path: ${{ steps.meta.outputs.vsix_path || '.artifacts/webidl2-*.vsix' }}
           if-no-files-found: error
 
   publish:

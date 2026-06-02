@@ -1,5 +1,5 @@
 {
-  "name": "webidl",
+  "name": "webidl2",
   "version": "0.1.0",
   "publisher": "nberlette",
   "license": "MIT",
@@ -8,7 +8,7 @@
   "module": "./dist/extension.js",
   "browser": "./dist/web/extension.js",
   "types": "./dist/extension.d.ts",
-  "displayName": "WebIDL Language Support",
+  "displayName": "WebIDL for VSCode",
   "description": "WebIDL language support for VSCode, including syntax highlighting, validation, and formatting for *.webidl and *.idl files.",
   "author": {
     "name": "Nicholas Berlette",
@@ -37,9 +37,9 @@
   },
   "badges": [
     {
-      "url": "https://vsmarketplacebadges.dev/version/nberlette.webidl.png?style=for-the-badge",
+      "url": "https://vsmarketplacebadges.dev/version/nberlette.webidl2.png?style=for-the-badge",
       "href": "https://github.com/nberlette/vscode-webidl/releases",
-      "description": "VSCode Marketplace Version: nberlette.webidl"
+      "description": "VSCode Marketplace Version: nberlette.webidl2"
     },
     {
       "url": "https://img.shields.io/github/actions/workflow/status/nberlette/vscode-webidl/ci.yml?style=for-the-badge&logo=github-actions",
@@ -82,29 +82,31 @@
     "commands": [
       {
         "command": "webidl.validate",
-        "title": "WebIDL: Validate Document"
+        "title": "Validate Document",
+        "category": "WebIDL"
       },
       {
         "command": "webidl.format",
-        "title": "WebIDL: Format Document"
+        "title": "Format Document",
+        "category": "WebIDL"
       }
     ]
   },
   "scripts": {
     "clean": "deno run -A npm:rimraf dist dist-test .artifacts",
-    "typecheck": "deno run -A tsgo --noEmit -p tsconfig.json",
-    "compile": "deno run -A tsgo -p tsconfig.json",
-    "compile:desktop": "deno run -A webpack-cli --config webpack.node.config.js",
-    "compile:web": "deno run -A webpack-cli --config webpack.config.js",
-    "prebuild": "deno task clean",
-    "build": "deno task compile && deno task compile:desktop && deno task compile:web",
-    "prepackage": "deno task build",
+    "typecheck": "deno run compile --noEmit",
+    "compile": "deno run -A npm:@typescript/native-preview/tsgo -p tsconfig.json",
+    "prebuild": "deno run clean",
+    "build:node": "deno run -A npm:webpack-cli@7.0.2 -c webpack.config.ts --config-name node",
+    "build:web": "deno run -A npm:webpack-cli@7.0.2 -c webpack.config.ts --config-name web",
+    "build": "deno run compile && deno run build:node && deno run build:web",
+    "prepackage": "deno run build",
     "package": "deno run -A scripts/package.ts",
     "test": "deno test --allow-all --parallel --no-check=remote",
-    "test:coverage": "deno test --allow-all --coverage --clean --parallel --no-check=remote",
-    "watch": "deno run -A tsgo -w -p tsconfig.json",
-    "watch:web": "deno run -A webpack-cli --config webpack.config.js --watch",
-    "ci": "deno task typecheck && deno task build && deno task test"
+    "test:coverage": "deno run test --coverage --clean",
+    "watch": "deno run compile --watch",
+    "watch:web": "deno run build:web --watch",
+    "ci": "deno run typecheck && deno run build && deno run test"
   },
   "devDependencies": {
     "@types/node": "^25.9.0",
