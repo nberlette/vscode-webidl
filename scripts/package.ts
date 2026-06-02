@@ -1,19 +1,25 @@
+import { createRequire } from "node:module";
+
+const __filename = new URL(import.meta.url).pathname;
+const require = createRequire(__filename);
+
 interface PackageManifest {
   name: string;
   version: string;
 }
 
-const manifest = JSON.parse(
-  await Deno.readTextFile("package.json"),
-) as PackageManifest;
+const manifest = require("../package.json") as PackageManifest;
 
 const artifactsDir = Deno.env.get("ARTIFACTS_DIR") ?? ".artifacts";
 const vsixTemplate = Deno.env.get("VSIX_TEMPLATE") ??
   `${manifest.name}-{{VERSION}}.vsix`;
-const vsixFile = vsixTemplate.replaceAll("{{VERSION}}", manifest.version);
+const vsixFile = vsixTemplate.replaceAll(
+  /\{\{\s*(VERSION|0)\s*\}\}/ig,
+  manifest.version,
+);
 const outPath = `${artifactsDir}/${vsixFile}`;
 
-await Deno.mkdir(artifactsDir, { recursive: true });
+Deno.mkdirSync(artifactsDir, { recursive: true });
 
 const command = new Deno.Command(Deno.execPath(), {
   args: [
@@ -29,7 +35,6 @@ const command = new Deno.Command(Deno.execPath(), {
   stderr: "inherit",
 });
 
-const status = await command.spawn().status;
-if (!status.success) {
-  Deno.exit(status.code);
-}
+const result = command.outputSync();
+
+Deno.exit(result.code);
