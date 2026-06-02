@@ -82,11 +82,13 @@
     "commands": [
       {
         "command": "webidl.validate",
-        "title": "WebIDL: Validate Document"
+        "title": "Validate Document",
+        "category": "WebIDL"
       },
       {
         "command": "webidl.format",
-        "title": "WebIDL: Format Document"
+        "title": "Format Document",
+        "category": "WebIDL"
       }
     ]
   },
