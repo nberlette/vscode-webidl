@@ -103,7 +103,7 @@ jobs:
             echo "$t"
           }
           VERSION="$(deno eval --ext cjs -p "require('./package.json').version")"
-          VSIX_FILE="${VSIX_TEMPLATE:-webidl2-\{\{VERSION\}\}.vsix}"
+          VSIX_FILE="${VSIX_TEMPLATE:-webidl2-$VERSION.vsix}"
           VSIX_FILE="$(interpolate "$VSIX_FILE")"
           VSIX_PATH="$ARTIFACTS_DIR/$VSIX_FILE"
           RELEASE_TITLE="${INPUT_RELEASE_TITLE:-$GITHUB_REF_NAME}"
