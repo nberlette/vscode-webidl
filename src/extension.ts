@@ -1,6 +1,10 @@
 import * as vscode from "vscode";
 import * as webidl from "./webidl_service.ts";
-import type { SourceRange, ValidationResult } from "./types.ts";
+import * as validate from "./validate.ts";
+import * as format from "./format.ts";
+import * as parse from "./parse.ts";
+import type { ValidationResult } from "./types.ts";
+import type { SourceRange } from "./locations.ts";
 
 let diagnosticCollection: vscode.DiagnosticCollection | undefined;
 
@@ -81,7 +85,7 @@ export function createFormattingEdits(
   document: vscode.TextDocument,
 ): vscode.TextEdit[] {
   const original = document.getText();
-  const formatted = webidl.format(original, documentSourceName(document));
+  const formatted = format.format(original, documentSourceName(document));
   if (formatted === original) {
     return [];
   }
@@ -95,12 +99,12 @@ export function buildDiagnosticsForDocument(
 ): vscode.Diagnostic[] {
   const diagnostics: vscode.Diagnostic[] = [];
   try {
-    const tree = webidl.parse(document.getText(), documentSourceName(document));
-    const results = webidl.validate(tree) as ValidationResult[];
+    const tree = parse.parse(document.getText(), documentSourceName(document));
+    const results = validate.validate(tree) as ValidationResult[];
     for (const result of results) {
       const diag = new vscode.Diagnostic(
-        rangeFromWebIDLError(document, result),
-        diagnosticMessage(result, "Validation"),
+        rangeFromValidationResult(document, result),
+        formatValidationDiagnostic(result, "Validation"),
         result.level === "warning"
           ? vscode.DiagnosticSeverity.Warning
           : vscode.DiagnosticSeverity.Error,
@@ -114,8 +118,8 @@ export function buildDiagnosticsForDocument(
   } catch (error) {
     const err = error as Partial<ValidationResult>;
     const diag = new vscode.Diagnostic(
-      rangeFromWebIDLError(document, err),
-      diagnosticMessage(err, "Syntax"),
+      rangeFromValidationResult(document, err),
+      formatValidationDiagnostic(err, "Syntax"),
       vscode.DiagnosticSeverity.Error,
     );
     diag.source = "webidl2";
@@ -176,7 +180,7 @@ function fullDocumentRange(document: vscode.TextDocument): vscode.Range {
   return new vscode.Range(start, end);
 }
 
-function diagnosticMessage(
+function formatValidationDiagnostic(
   error: Partial<ValidationResult>,
   kind: "Syntax" | "Validation",
 ): string {
@@ -190,7 +194,7 @@ function diagnosticMessage(
   return `${kind} error: ${cleanMessage}`;
 }
 
-function rangeFromWebIDLError(
+function rangeFromValidationResult(
   document: vscode.TextDocument,
   error: Partial<ValidationResult>,
 ): vscode.Range {
