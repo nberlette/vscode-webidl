@@ -9,7 +9,7 @@
     "tsgo"
   ],
   "imports": {
-    "vscode": "./scripts/vscode_stub.ts",
+    "vscode": "npm:@types/vscode@^1.90.0",
     "tsgo": "npm:@typescript/native-preview@7.0.0-dev.20260524.1/tsgo",
     "webidl2": "npm:webidl2@24.5.0",
     "@types/webidl2": "npm:@types/webidl2@24.4.4",
