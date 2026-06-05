@@ -1,0 +1,13 @@
+{
+  "[webidl]": {
+    "editor.defaultFormatter": "nberlette.webidl2",
+    "editor.formatOnSave": true
+  },
+  "[typescript][json][markdown][yaml]": {
+    "editor.defaultFormatter": "denoland.vscode-deno",
+    "editor.formatOnSave": true,
+    "editor.formatOnSaveMode": "modificationsIfAvailable"
+  },
+  "deno.enable": true,
+  "deno.config": "./deno.json"
+}

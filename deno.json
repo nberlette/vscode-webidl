@@ -9,8 +9,16 @@
     "tsgo"
   ],
   "imports": {
-    "vscode": "./scripts/vscode_stub.ts",
-    "tsgo": "npm:@typescript/native-preview@7.0.0-dev.20260524.1/tsgo"
+    "vscode": "npm:@types/vscode@^1.90.0",
+    "tsgo": "npm:@typescript/native-preview@7.0.0-dev.20260524.1/tsgo",
+    "webidl2": "npm:webidl2@24.5.0",
+    "@types/webidl2": "npm:@types/webidl2@24.4.4",
+    "@types/node": "npm:@types/node@^25.9.0",
+    "@types/vscode": "npm:@types/vscode@^1.90.0",
+    "ts-loader": "npm:ts-loader@^9.4.3",
+    "typescript": "npm:typescript@^6.0.0",
+    "webpack": "npm:webpack@^5.89.0",
+    "webpack-cli": "npm:webpack-cli@^7.0.2"
   },
   "allowScripts": ["npm:@vscode/vsce-sign@2.0.9", "npm:keytar@7.9.0"],
   "lint": {

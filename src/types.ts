@@ -1,75 +1,30 @@
 import type { Token as WebIDLToken, WebIDLErrorData } from "webidl2";
+import type { ATTRIBUTE_NAME_KEYWORDS } from "./constants.ts";
+import type { SourceLocationLike, SourceRangeLike } from "./locations.ts";
 
 export type * from "webidl2";
 
+export * from "./locations.ts";
+
 /**
- * Represents a single location in a WebIDL source file by its 0-based line and
- * column numbers as well as the absolute character offset from the start of
- * the file. For a user-facing display of the location, the line and column
- * numbers can be converted to 1-based values, which is what the interface
- * {@linkcode DisplayLocation} extends this type with.
+ * Represents the specific set of reserved keywords in the WebIDL grammar that
+ * can be used as attribute names in certain contexts. This type is defined as
+ * a union of string literal types corresponding to the values in the
+ * {@linkcode ATTRIBUTE_NAME_KEYWORDS} array, which includes keywords such as
+ * "async", "attribute", "callback", "const", "constructor", etc.
  *
+ * @see {@linkcode ATTRIBUTE_NAME_KEYWORDS} for the list of valid keywords.
  * @category Types
  */
-export interface SourceLocation {
-  line: number;
-  column: number;
-  offset: number;
-}
+export type AttributeNameKeyword = (typeof ATTRIBUTE_NAME_KEYWORDS)[number];
 
-/** */
-export interface DisplayLocation extends SourceLocation {
-  displayLine: number;
-  displayColumn: number;
-}
+export type UnenrichedToken = WebIDLToken;
 
-export interface SourceRange<T extends SourceLocation = SourceLocation> {
-  /**
-   * The starting location of the source range, inclusive. This is the
-   * position of the first character of the range.
-   */
-  start: T;
-
-  /**
-   * The ending location of the source range, exclusive. This is the position
-   * immediately after the last character of the range. Note that in some
-   * cases, such as when the error is associated with a token rather than a
-   * specific location, the end position may not be explicitly provided. In
-   * such cases, the range can be inferred from the token's length or other
-   * contextual information.
-   */
-  end: T;
-
-  /**
-   * The "width" of the source range in characters, which can be useful for
-   * display purposes, especially if an explicit end location is unavailable
-   * or if the diagnostic spans multiple lines.
-   *
-   * @remarks
-   * The width is either calculated via a simple difference of the start and
-   * end offsets when both are available, or is derived as a reduction of the
-   * token lengths associated with the error.
-   */
-  width: number;
-
-  /**
-   * The "height" of the source range in lines, which can be useful for display
-   * purposes, especially if an explicit end location is unavailable or if the
-   * diagnostic spans multiple lines.
-   *
-   * @remarks
-   * The height is calculated as the difference between the start and end line
-   * numbers when both are available, or is derived from the number of line
-   * breaks in the input text associated with the error.
-   */
-  height: number;
-}
-
-export interface Token<T extends SourceLocation = DisplayLocation>
-  extends WebIDLToken, SourceRange<T> {}
+export interface Token<T extends SourceLocationLike = SourceLocationLike>
+  extends UnenrichedToken, SourceRangeLike<T> {}
 
 export interface ValidationResult<
-  T extends SourceLocation = DisplayLocation,
-> extends WebIDLErrorData, Partial<SourceRange<T>> {
+  T extends SourceLocationLike = SourceLocationLike,
+> extends WebIDLErrorData, Partial<SourceRangeLike<T>> {
   tokens: Token<T>[];
 }
